@@ -66,6 +66,14 @@ class User < ApplicationRecord
     super_admin? || role == "admin"
   end
 
+  def posthog_distinct_id
+    id.to_s
+  end
+
+  def posthog_properties
+    { role: role, family_id: family_id }
+  end
+
   def display_name
     [ first_name, last_name ].compact.join(" ").presence || email
   end

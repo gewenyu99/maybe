@@ -62,6 +62,12 @@ class TransactionsController < ApplicationController
       @entry.lock_saved_attributes!
       @entry.transaction.lock_attr!(:tag_ids) if @entry.transaction.tags.any?
 
+      PostHog.capture(
+        distinct_id: Current.user.posthog_distinct_id,
+        event: "transaction_created",
+        properties: { entryable_type: @entry.entryable_type, nature: entry_params[:nature] }
+      )
+
       flash[:notice] = "Transaction created"
 
       respond_to do |format|
