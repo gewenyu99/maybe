@@ -28,6 +28,11 @@ class AccountsController < ApplicationController
   def sync
     unless @account.syncing?
       @account.sync_later
+      PostHog.capture(
+        distinct_id: Current.user.posthog_distinct_id,
+        event: "account_sync_started",
+        properties: { account_type: @account.accountable_type }
+      )
     end
 
     redirect_to account_path(@account)

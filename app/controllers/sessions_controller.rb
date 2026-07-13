@@ -14,6 +14,12 @@ class SessionsController < ApplicationController
         redirect_to verify_mfa_path
       else
         @session = create_session_for(user)
+        identify_user(user)
+        PostHog.capture(
+          distinct_id: user.posthog_distinct_id,
+          event: "user_logged_in",
+          properties: { login_method: "password" }
+        )
         redirect_to root_path
       end
     else
@@ -23,11 +29,22 @@ class SessionsController < ApplicationController
   end
 
   def destroy
+    PostHog.capture(
+      distinct_id: Current.user.posthog_distinct_id,
+      event: "user_logged_out"
+    )
     @session.destroy
     redirect_to new_session_path, notice: t(".logout_successful")
   end
 
   private
+    def identify_user(user)
+      PostHog.identify(
+        distinct_id: user.posthog_distinct_id,
+        properties: user.posthog_properties
+      )
+    end
+
     def set_session
       @session = Current.user.sessions.find(params[:id])
     end

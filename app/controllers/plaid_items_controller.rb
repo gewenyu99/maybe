@@ -23,10 +23,16 @@ class PlaidItemsController < ApplicationController
   end
 
   def create
-    Current.family.create_plaid_item!(
+    plaid_item = Current.family.create_plaid_item!(
       public_token: plaid_item_params[:public_token],
       item_name: item_name,
       region: plaid_item_params[:region]
+    )
+
+    PostHog.capture(
+      distinct_id: Current.user.posthog_distinct_id,
+      event: "plaid_item_connected",
+      properties: { region: plaid_item_params[:region] }
     )
 
     redirect_to accounts_path, notice: t(".success")

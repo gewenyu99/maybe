@@ -5,9 +5,15 @@ class ApplicationController < ActionController::Base
 
   include Pagy::Backend
 
+  helper_method :current_user
+
   before_action :detect_os
   before_action :set_default_chat
   before_action :set_active_storage_url_options
+
+  def current_user
+    Current.user
+  end
 
   private
     def detect_os
