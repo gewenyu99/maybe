@@ -14,6 +14,11 @@ class Api::V1::MessagesController < Api::V1::BaseController
 
     if @message.save
       AssistantResponseJob.perform_later(@message)
+      PostHog.capture(
+        distinct_id: Current.user.posthog_distinct_id,
+        event: "message_sent",
+        properties: { chat_id: @chat.id, message_id: @message.id, model: @message.ai_model }
+      )
       render :show, status: :created
     else
       render json: { error: "Failed to create message", details: @message.errors.full_messages }, status: :unprocessable_entity

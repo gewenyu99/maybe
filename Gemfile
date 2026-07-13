@@ -34,6 +34,10 @@ gem "hotwire_combobox"
 gem "sidekiq"
 gem "sidekiq-cron"
 
+# PostHog analytics and Rails instrumentation
+gem "posthog-ruby", require: "posthog"
+gem "posthog-rails"
+
 # Monitoring
 gem "vernier"
 gem "rack-mini-profiler"

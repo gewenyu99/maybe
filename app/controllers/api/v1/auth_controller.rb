@@ -47,6 +47,12 @@ module Api
           # Create device and OAuth token
           device = create_or_update_device(user)
           token_response = create_oauth_token_for_device(user, device)
+          PostHog.identify(distinct_id: user.posthog_distinct_id, properties: user.posthog_properties)
+          PostHog.capture(
+            distinct_id: user.posthog_distinct_id,
+            event: "user_signed_up",
+            properties: { signup_method: "api", device_type: params.dig(:device, :device_type) }
+          )
 
           render json: token_response.merge(
             user: {
@@ -85,6 +91,12 @@ module Api
           # Create device and OAuth token
           device = create_or_update_device(user)
           token_response = create_oauth_token_for_device(user, device)
+          PostHog.identify(distinct_id: user.posthog_distinct_id, properties: user.posthog_properties)
+          PostHog.capture(
+            distinct_id: user.posthog_distinct_id,
+            event: "user_logged_in",
+            properties: { login_method: "api", mfa_enabled: user.otp_required? }
+          )
 
           render json: token_response.merge(
             user: {

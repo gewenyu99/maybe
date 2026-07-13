@@ -29,12 +29,22 @@ class Api::V1::ChatsController < Api::V1::BaseController
 
         if @message.save
           AssistantResponseJob.perform_later(@message)
+          PostHog.capture(
+            distinct_id: Current.user.posthog_distinct_id,
+            event: "chat_created",
+            properties: { chat_id: @chat.id, initial_message: true, model: @message.ai_model }
+          )
           render :show, status: :created
         else
           @chat.destroy
           render json: { error: "Failed to create initial message", details: @message.errors.full_messages }, status: :unprocessable_entity
         end
       else
+        PostHog.capture(
+          distinct_id: Current.user.posthog_distinct_id,
+          event: "chat_created",
+          properties: { chat_id: @chat.id, initial_message: false }
+        )
         render :show, status: :created
       end
     else

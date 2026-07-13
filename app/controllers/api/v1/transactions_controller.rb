@@ -85,6 +85,11 @@ class Api::V1::TransactionsController < Api::V1::BaseController
       @entry.transaction.lock_attr!(:tag_ids) if @entry.transaction.tags.any?
 
       @transaction = @entry.transaction
+      PostHog.capture(
+        distinct_id: current_resource_owner.posthog_distinct_id,
+        event: "transaction_created",
+        properties: { transaction_id: @transaction.id, account_id: account.id }
+      )
       render :show, status: :created
     else
       render json: {
@@ -111,6 +116,11 @@ end
       @entry.transaction.lock_attr!(:tag_ids) if @entry.transaction.tags.any?
 
       @transaction = @entry.transaction
+      PostHog.capture(
+        distinct_id: current_resource_owner.posthog_distinct_id,
+        event: "transaction_updated",
+        properties: { transaction_id: @transaction.id }
+      )
       render :show
     else
       render json: {
@@ -131,8 +141,14 @@ end
   end
 
   def destroy
+    transaction_id = @transaction.id
     @entry.destroy!
     @entry.sync_account_later
+    PostHog.capture(
+      distinct_id: current_resource_owner.posthog_distinct_id,
+      event: "transaction_deleted",
+      properties: { transaction_id: transaction_id }
+    )
 
     render json: {
       message: "Transaction deleted successfully"
