@@ -20,6 +20,12 @@ class Api::V1::ChatsController < Api::V1::BaseController
     @chat = Current.user.chats.build(title: chat_params[:title])
 
     if @chat.save
+      PostHog.capture(
+        distinct_id: Current.user.posthog_distinct_id,
+        event: "chat_created",
+        properties: { source: "api", has_initial_message: chat_params[:message].present? }
+      )
+
       if chat_params[:message].present?
         @message = @chat.messages.build(
           content: chat_params[:message],
