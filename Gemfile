@@ -42,6 +42,8 @@ gem "sentry-rails"
 gem "sentry-sidekiq"
 gem "logtail-rails"
 gem "skylight", groups: [ :production ]
+gem "posthog-ruby", require: "posthog"
+gem "posthog-rails"
 
 # Active Storage
 gem "aws-sdk-s3", "~> 1.177.0", require: false

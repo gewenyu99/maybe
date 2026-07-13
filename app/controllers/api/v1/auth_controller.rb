@@ -44,9 +44,27 @@ module Api
           # Claim invite code if provided
           InviteCode.claim!(params[:invite_code]) if params[:invite_code].present?
 
+          PostHog.identify(
+            distinct_id: user.posthog_distinct_id,
+            properties: user.posthog_properties.merge(
+              signup_source: "api"
+            )
+          )
+
           # Create device and OAuth token
           device = create_or_update_device(user)
           token_response = create_oauth_token_for_device(user, device)
+
+          PostHog.capture(
+            distinct_id: user.posthog_distinct_id,
+            event: "api_user_signed_up",
+            properties: {
+              family_id: user.family_id,
+              device_type: device.device_type,
+              app_version: device.app_version,
+              invite_code_used: params[:invite_code].present?
+            }
+          )
 
           render json: token_response.merge(
             user: {
@@ -82,9 +100,27 @@ module Api
             return
           end
 
+          PostHog.identify(
+            distinct_id: user.posthog_distinct_id,
+            properties: user.posthog_properties.merge(
+              login_source: "api"
+            )
+          )
+
           # Create device and OAuth token
           device = create_or_update_device(user)
           token_response = create_oauth_token_for_device(user, device)
+
+          PostHog.capture(
+            distinct_id: user.posthog_distinct_id,
+            event: "api_user_logged_in",
+            properties: {
+              family_id: user.family_id,
+              device_type: device.device_type,
+              app_version: device.app_version,
+              mfa_used: user.otp_required?
+            }
+          )
 
           render json: token_response.merge(
             user: {

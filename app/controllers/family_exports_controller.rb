@@ -10,6 +10,17 @@ class FamilyExportsController < ApplicationController
 
   def create
     @export = Current.family.family_exports.create!
+
+    PostHog.capture(
+      distinct_id: Current.user.posthog_distinct_id,
+      event: "family_export_requested",
+      properties: {
+        family_id: Current.family.id,
+        export_id: @export.id,
+        export_status: @export.status
+      }
+    )
+
     FamilyDataExportJob.perform_later(@export)
 
     respond_to do |format|

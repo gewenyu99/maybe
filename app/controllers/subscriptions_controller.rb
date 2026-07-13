@@ -13,6 +13,16 @@ class SubscriptionsController < ApplicationController
   end
 
   def new
+    PostHog.capture(
+      distinct_id: Current.user.posthog_distinct_id,
+      event: "subscription_checkout_started",
+      properties: {
+        plan: params[:plan].presence || "annual",
+        family_id: Current.family.id,
+        billing_email_present: Current.family.billing_email.present?
+      }
+    )
+
     checkout_session = stripe.create_checkout_session(
       plan: params[:plan],
       family_id: Current.family.id,
@@ -30,6 +40,16 @@ class SubscriptionsController < ApplicationController
   def create
     if Current.family.can_start_trial?
       Current.family.start_trial_subscription!
+
+      PostHog.capture(
+        distinct_id: Current.user.posthog_distinct_id,
+        event: "trial_started",
+        properties: {
+          family_id: Current.family.id,
+          trial_ends_on: Current.family.subscription&.trial_ends_at&.to_date&.iso8601
+        }
+      )
+
       redirect_to root_path, notice: "Welcome to Maybe!"
     else
       redirect_to root_path, alert: "You have already started or completed a trial. Please upgrade to continue."
@@ -51,6 +71,17 @@ class SubscriptionsController < ApplicationController
 
     if checkout_result.success?
       Current.family.start_subscription!(checkout_result.subscription_id)
+
+      PostHog.capture(
+        distinct_id: Current.user.posthog_distinct_id,
+        event: "subscription_activated",
+        properties: {
+          family_id: Current.family.id,
+          subscription_id: checkout_result.subscription_id,
+          checkout_session_id: params[:session_id]
+        }
+      )
+
       redirect_to root_path, notice: "Welcome to Maybe!  Your subscription has been created."
     else
       redirect_to root_path, alert: "Something went wrong processing your subscription. Please contact us to get this fixed."

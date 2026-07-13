@@ -28,6 +28,20 @@ class UsersController < ApplicationController
         t(".success")
       end
 
+      if user_params[:set_onboarding_preferences_at].present?
+        PostHog.capture(
+          distinct_id: @user.posthog_distinct_id,
+          event: "onboarding_preferences_completed",
+          properties: {
+            family_id: @user.family_id,
+            locale: @user.family.locale,
+            currency: @user.family.currency,
+            date_format: @user.family.date_format,
+            theme: @user.theme
+          }
+        )
+      end
+
       respond_to do |format|
         format.html { handle_redirect(notice) }
         format.json { head :ok }

@@ -12,6 +12,14 @@ class WebhooksController < ApplicationController
 
     PlaidItem::WebhookProcessor.new(webhook_body).process
 
+    PostHog.capture(
+      distinct_id: "webhook_plaid_us",
+      event: "plaid_webhook_processed",
+      properties: {
+        region: "us"
+      }
+    )
+
     render json: { received: true }, status: :ok
   rescue => error
     Sentry.capture_exception(error)
@@ -28,6 +36,14 @@ class WebhooksController < ApplicationController
 
     PlaidItem::WebhookProcessor.new(webhook_body).process
 
+    PostHog.capture(
+      distinct_id: "webhook_plaid_eu",
+      event: "plaid_webhook_processed",
+      properties: {
+        region: "eu"
+      }
+    )
+
     render json: { received: true }, status: :ok
   rescue => error
     Sentry.capture_exception(error)
@@ -42,6 +58,14 @@ class WebhooksController < ApplicationController
       sig_header = request.env["HTTP_STRIPE_SIGNATURE"]
 
       stripe_provider.process_webhook_later(webhook_body, sig_header)
+
+      PostHog.capture(
+        distinct_id: "webhook_stripe",
+        event: "stripe_webhook_received",
+        properties: {
+          signature_present: sig_header.present?
+        }
+      )
 
       head :ok
     rescue JSON::ParserError => error
