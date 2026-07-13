@@ -57,6 +57,12 @@ class AccountsController < ApplicationController
     if @account.linked?
       redirect_to account_path(@account), alert: "Cannot delete a linked account"
     else
+      PostHog.capture(
+        distinct_id: Current.user.posthog_distinct_id,
+        event: "account_deleted",
+        properties: { account_type: @account.accountable_type }
+      )
+
       @account.destroy_later
       redirect_to accounts_path, notice: "Account scheduled for deletion"
     end

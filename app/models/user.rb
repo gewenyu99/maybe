@@ -163,6 +163,14 @@ class User < ApplicationRecord
     !onboarded?
   end
 
+  def posthog_distinct_id
+    id.to_s
+  end
+
+  def posthog_properties
+    { name: display_name, role: role, created_at: created_at&.iso8601 }
+  end
+
   private
     def ensure_valid_profile_image
       return unless profile_image.attached?

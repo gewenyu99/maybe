@@ -23,6 +23,12 @@ class SubscriptionsController < ApplicationController
 
     Current.family.update!(stripe_customer_id: checkout_session.customer_id)
 
+    PostHog.capture(
+      distinct_id: Current.user.posthog_distinct_id,
+      event: "subscription_checkout_initiated",
+      properties: { plan: params[:plan] }
+    )
+
     redirect_to checkout_session.url, allow_other_host: true, status: :see_other
   end
 
@@ -30,6 +36,9 @@ class SubscriptionsController < ApplicationController
   def create
     if Current.family.can_start_trial?
       Current.family.start_trial_subscription!
+
+      PostHog.capture(distinct_id: Current.user.posthog_distinct_id, event: "trial_started")
+
       redirect_to root_path, notice: "Welcome to Maybe!"
     else
       redirect_to root_path, alert: "You have already started or completed a trial. Please upgrade to continue."
@@ -51,6 +60,13 @@ class SubscriptionsController < ApplicationController
 
     if checkout_result.success?
       Current.family.start_subscription!(checkout_result.subscription_id)
+
+      PostHog.capture(
+        distinct_id: Current.user.posthog_distinct_id,
+        event: "subscription_started",
+        properties: { subscription_id: checkout_result.subscription_id }
+      )
+
       redirect_to root_path, notice: "Welcome to Maybe!  Your subscription has been created."
     else
       redirect_to root_path, alert: "Something went wrong processing your subscription. Please contact us to get this fixed."

@@ -19,6 +19,13 @@ class ChatsController < ApplicationController
   def create
     @chat = Current.user.chats.start!(chat_params[:content], model: chat_params[:ai_model])
     set_last_viewed_chat(@chat)
+
+    PostHog.capture(
+      distinct_id: Current.user.posthog_distinct_id,
+      event: "ai_chat_started",
+      properties: { ai_model: chat_params[:ai_model] }
+    )
+
     redirect_to chat_path(@chat, thinking: true)
   end
 

@@ -43,6 +43,10 @@ gem "sentry-sidekiq"
 gem "logtail-rails"
 gem "skylight", groups: [ :production ]
 
+# Analytics
+gem "posthog-ruby"
+gem "posthog-rails"
+
 # Active Storage
 gem "aws-sdk-s3", "~> 1.177.0", require: false
 gem "image_processing", ">= 1.2"
