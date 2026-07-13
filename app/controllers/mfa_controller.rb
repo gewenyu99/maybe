@@ -32,6 +32,28 @@ class MfaController < ApplicationController
     if @user&.verify_otp?(params[:code])
       session.delete(:mfa_user_id)
       @session = create_session_for(@user)
+
+      PostHog.identify(
+        distinct_id: @user.posthog_distinct_id,
+        properties: @user.posthog_properties
+      )
+      PostHog.capture(
+        distinct_id: @user.posthog_distinct_id,
+        event: "user_logged_in",
+        properties: {
+          login_method: "password",
+          mfa_required: true,
+          family_id: @user.family_id
+        }
+      )
+      PostHog.capture(
+        distinct_id: @user.posthog_distinct_id,
+        event: "mfa_login_completed",
+        properties: {
+          family_id: @user.family_id
+        }
+      )
+
       redirect_to root_path
     else
       flash.now[:alert] = t(".invalid_code")

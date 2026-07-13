@@ -29,12 +29,14 @@ class Api::V1::ChatsController < Api::V1::BaseController
 
         if @message.save
           AssistantResponseJob.perform_later(@message)
+          capture_chat_created
           render :show, status: :created
         else
           @chat.destroy
           render json: { error: "Failed to create initial message", details: @message.errors.full_messages }, status: :unprocessable_entity
         end
       else
+        capture_chat_created
         render :show, status: :created
       end
     else
@@ -80,5 +82,18 @@ class Api::V1::ChatsController < Api::V1::BaseController
 
     def update_chat_params
       params.permit(:title)
+    end
+
+    def capture_chat_created
+      PostHog.capture(
+        distinct_id: Current.user.posthog_distinct_id,
+        event: "chat_created",
+        properties: {
+          chat_id: @chat.id,
+          ai_model: chat_params[:model],
+          source: "api",
+          family_id: Current.user.family_id
+        }
+      )
     end
 end

@@ -25,6 +25,16 @@ class RulesController < ApplicationController
     @rule = Current.family.rules.build(rule_params)
 
     if @rule.save
+      PostHog.capture(
+        distinct_id: Current.user.posthog_distinct_id,
+        event: "rule_created",
+        properties: {
+          rule_id: @rule.id,
+          resource_type: @rule.resource_type,
+          active: @rule.active?,
+          family_id: Current.family.id
+        }
+      )
       redirect_to confirm_rule_path(@rule)
     else
       render :new, status: :unprocessable_entity

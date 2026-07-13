@@ -18,6 +18,17 @@ class Import::UploadsController < ApplicationController
       @import.account = Current.family.accounts.find_by(id: params.dig(:import, :account_id))
       @import.assign_attributes(raw_file_str: csv_str, col_sep: upload_params[:col_sep])
       @import.save!(validate: false)
+      PostHog.capture(
+        distinct_id: Current.user.posthog_distinct_id,
+        event: "import_uploaded",
+        properties: {
+          import_id: @import.id,
+          import_type: @import.type,
+          account_id: @import.account_id,
+          family_id: Current.family.id,
+          upload_method: upload_params[:csv_file].present? ? "file" : "paste"
+        }
+      )
 
       redirect_to import_configuration_path(@import, template_hint: true), notice: "CSV uploaded successfully."
     else

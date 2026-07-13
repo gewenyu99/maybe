@@ -3,6 +3,16 @@ class ImportsController < ApplicationController
 
   def publish
     @import.publish_later
+    PostHog.capture(
+      distinct_id: Current.user.posthog_distinct_id,
+      event: "import_published",
+      properties: {
+        import_id: @import.id,
+        import_type: @import.type,
+        account_id: @import.account_id,
+        family_id: Current.family.id
+      }
+    )
 
     redirect_to import_path(@import), notice: "Your import has started in the background."
   rescue Import::MaxRowCountExceededError
@@ -25,6 +35,16 @@ class ImportsController < ApplicationController
       type: import_params[:type],
       account: account,
       date_format: Current.family.date_format,
+    )
+    PostHog.capture(
+      distinct_id: Current.user.posthog_distinct_id,
+      event: "import_created",
+      properties: {
+        import_id: import.id,
+        import_type: import.type,
+        account_id: account&.id,
+        family_id: Current.family.id
+      }
     )
 
     redirect_to import_upload_path(import)

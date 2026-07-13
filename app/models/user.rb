@@ -94,6 +94,20 @@ class User < ApplicationRecord
     ai_enabled && ai_available?
   end
 
+  def posthog_distinct_id
+    id
+  end
+
+  def posthog_properties
+    {
+      role: role,
+      family_id: family_id,
+      onboarded: onboarded?,
+      ai_enabled: ai_enabled?,
+      created_at: created_at&.iso8601
+    }
+  end
+
   # Deactivation
   validate :can_deactivate, if: -> { active_changed? && !active }
   after_update_commit :purge_later, if: -> { saved_change_to_active?(from: true, to: false) }

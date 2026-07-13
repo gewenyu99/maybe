@@ -11,6 +11,15 @@ class AccountsController < ApplicationController
 
   def sync_all
     family.sync_later
+    PostHog.capture(
+      distinct_id: Current.user.posthog_distinct_id,
+      event: "account_sync_started",
+      properties: {
+        scope: "all",
+        family_id: family.id,
+        account_count: family.accounts.count
+      }
+    )
     redirect_to accounts_path, notice: "Syncing accounts..."
   end
 
@@ -28,6 +37,16 @@ class AccountsController < ApplicationController
   def sync
     unless @account.syncing?
       @account.sync_later
+      PostHog.capture(
+        distinct_id: Current.user.posthog_distinct_id,
+        event: "account_sync_started",
+        properties: {
+          scope: "single",
+          account_id: @account.id,
+          account_type: @account.accountable_type,
+          family_id: family.id
+        }
+      )
     end
 
     redirect_to account_path(@account)

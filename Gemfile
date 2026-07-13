@@ -37,6 +37,8 @@ gem "sidekiq-cron"
 # Monitoring
 gem "vernier"
 gem "rack-mini-profiler"
+gem "posthog-ruby", require: "posthog"
+gem "posthog-rails"
 gem "sentry-ruby"
 gem "sentry-rails"
 gem "sentry-sidekiq"
