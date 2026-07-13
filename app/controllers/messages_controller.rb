@@ -10,6 +10,12 @@ class MessagesController < ApplicationController
       ai_model: message_params[:ai_model]
     )
 
+    PostHog.capture(
+      distinct_id: Current.user.posthog_distinct_id,
+      event: "chat_message_sent",
+      properties: { ai_model: message_params[:ai_model] }
+    )
+
     redirect_to chat_path(@chat, thinking: true)
   end
 

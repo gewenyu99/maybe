@@ -51,6 +51,11 @@ class SubscriptionsController < ApplicationController
 
     if checkout_result.success?
       Current.family.start_subscription!(checkout_result.subscription_id)
+      PostHog.capture(
+        distinct_id: Current.user.posthog_distinct_id,
+        event: "subscription_started",
+        properties: { billing_cycle: Current.family.subscription&.interval }
+      )
       redirect_to root_path, notice: "Welcome to Maybe!  Your subscription has been created."
     else
       redirect_to root_path, alert: "Something went wrong processing your subscription. Please contact us to get this fixed."

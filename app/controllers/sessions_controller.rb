@@ -13,6 +13,12 @@ class SessionsController < ApplicationController
         session[:mfa_user_id] = user.id
         redirect_to verify_mfa_path
       else
+        PostHog.identify(distinct_id: user.posthog_distinct_id, properties: user.posthog_properties)
+        PostHog.capture(
+          distinct_id: user.posthog_distinct_id,
+          event: "user_logged_in",
+          properties: { login_method: "password" }
+        )
         @session = create_session_for(user)
         redirect_to root_path
       end

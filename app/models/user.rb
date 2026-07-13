@@ -37,6 +37,17 @@ class User < ApplicationRecord
     unconfirmed_email
   end
 
+  def posthog_distinct_id
+    id.to_s
+  end
+
+  def posthog_properties
+    {
+      role: role,
+      created_at: created_at&.iso8601
+    }
+  end
+
   def pending_email_change?
     unconfirmed_email.present?
   end
