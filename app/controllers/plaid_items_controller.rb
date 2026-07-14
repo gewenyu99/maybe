@@ -29,6 +29,12 @@ class PlaidItemsController < ApplicationController
       region: plaid_item_params[:region]
     )
 
+    PostHog.capture(
+      distinct_id: Current.user.posthog_distinct_id,
+      event: "plaid_item_connected",
+      properties: { region: plaid_item_params[:region] }
+    )
+
     redirect_to accounts_path, notice: t(".success")
   end
 

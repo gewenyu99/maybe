@@ -85,6 +85,11 @@ class Api::V1::TransactionsController < Api::V1::BaseController
       @entry.transaction.lock_attr!(:tag_ids) if @entry.transaction.tags.any?
 
       @transaction = @entry.transaction
+      PostHog.capture(
+        distinct_id: current_resource_owner.posthog_distinct_id,
+        event: "api_transaction_created",
+        properties: { source: "mobile_api" }
+      )
       render :show, status: :created
     else
       render json: {

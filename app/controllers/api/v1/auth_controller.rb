@@ -48,6 +48,16 @@ module Api
           device = create_or_update_device(user)
           token_response = create_oauth_token_for_device(user, device)
 
+          PostHog.identify(
+            distinct_id: user.posthog_distinct_id,
+            properties: user.posthog_properties
+          )
+          PostHog.capture(
+            distinct_id: user.posthog_distinct_id,
+            event: "mobile_user_signed_up",
+            properties: { device_type: device.device_type, app_version: device.app_version }
+          )
+
           render json: token_response.merge(
             user: {
               id: user.id,
@@ -85,6 +95,16 @@ module Api
           # Create device and OAuth token
           device = create_or_update_device(user)
           token_response = create_oauth_token_for_device(user, device)
+
+          PostHog.identify(
+            distinct_id: user.posthog_distinct_id,
+            properties: user.posthog_properties
+          )
+          PostHog.capture(
+            distinct_id: user.posthog_distinct_id,
+            event: "mobile_user_logged_in",
+            properties: { login_method: "password", device_type: device.device_type, app_version: device.app_version }
+          )
 
           render json: token_response.merge(
             user: {

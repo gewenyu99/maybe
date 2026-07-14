@@ -37,6 +37,20 @@ class User < ApplicationRecord
     unconfirmed_email
   end
 
+  # Used by PostHog to associate backend events and errors with this user.
+  def posthog_distinct_id
+    "user_#{id}"
+  end
+
+  # Person properties only; do not include these values on event payloads.
+  def posthog_properties
+    {
+      email: email,
+      role: role,
+      created_at: created_at&.iso8601
+    }
+  end
+
   def pending_email_change?
     unconfirmed_email.present?
   end
